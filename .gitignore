@@ -1,0 +1,5 @@
+backend/venv/
+backend/books.db
+__pycache__/
+*.pyc
+.env
