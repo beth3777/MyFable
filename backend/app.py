@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 import os
@@ -50,6 +50,32 @@ def get_books():
     rows = conn.execute("SELECT * FROM books").fetchall()
     conn.close()
     return jsonify([dict(row) for row in rows])
+""
+@app.route("/api/books", methods = ["POST"])
+def add_expenses():
+    data = request.get_json(silent= True) or {}
+    name =str(data.get("name", "")).strip()
+    author = str(data.get("author", "")).strip()
+    # status = str(data.get("status", "")).strip()
+
+    if name == "":
+        return jsonify({"error": "Name is required"}), 400
+    if author == "":
+        return jsonify({"error": "Author is required"}), 400
+
+    conn = get_db()
+    cursor = conn.executeO("INSERT INTO books (name, author) VALUES (?,?)", (name, author))
+    conn.commit()
+
+    new_book_id  = cursor.lastrowid
+    conn.close()
+
+    return jsonifu({
+        "id": new_book_id,
+        "name": name,
+        "author": author
+    }), 201
+
 
 
 
