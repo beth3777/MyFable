@@ -52,11 +52,11 @@ def get_books():
     return jsonify([dict(row) for row in rows])
 ""
 @app.route("/api/books", methods = ["POST"])
-def add_expenses():
+def add_books():
     data = request.get_json(silent= True) or {}
     name =str(data.get("name", "")).strip()
     author = str(data.get("author", "")).strip()
-    # status = str(data.get("status", "")).strip()
+    status = str(data.get("status", "")).strip()
 
     if name == "":
         return jsonify({"error": "Name is required"}), 400
@@ -70,13 +70,70 @@ def add_expenses():
     new_book_id  = cursor.lastrowid
     conn.close()
 
-    return jsonifu({
+    return jsonify({
         "id": new_book_id,
         "name": name,
         "author": author
     }), 201
 
+@app.route("/api/books/<int:book_id>", methods= ["PATCH"])
+def update_book(book_id):
+    data = request.get_json(silent=True) or {}
+    fields = []
+    values = []
 
+    if "name" in data:
+        name = str(data["name"]).strip()
+        if "name" == "":
+            return jsonify({"error" : "name cannot  be empty"}), 400
+        fields.append("name = ?")
+        values.append(name)
+
+    if "author" in data: 
+        author = str(data["author"]).strip()
+        if "author" == "":
+            return jsonify({"error" : "author cannot be empty"}), 400
+        fields.append("author = ?") 
+        values.append(author)
+
+    if "status" in data:
+        fields.append("status = ?")
+        values.append(data["status"])
+
+    if not fields:
+        return jsonify({"error" : "No valid fields to update"}), 400
+
+    conn = get_db()
+    existing = conn.execute("SELECT * FROM books WHERE id = ?",(book_id,)).fetchone()
+    if existing is None:
+        conn.close()
+        return jsonify({"error": "Book not found"}), 400
+    
+    values.append(book_id)
+    query = f"UPDATE book SET {','.join(fields)} WHERE id = ?"
+    conn.execute(query, values)
+    conn.commit()
+
+    updated = conn.execute("SELECT * FROM books WHERE id = ?", (book_id,)).fetchone()
+    conn.close()
+
+
+
+    return jsonify(dict(updated)), 200
+
+
+@app.route("/api/books/<int:book_id>", methods= ["DELETE"])
+def delete_books(book_id):
+    conn = get_db();
+    cursor = conn.execute("DELETE FROM books WHERE id = ?", (book_id,))
+    conn.commit()
+    deleted = cursor.rowcount
+    conn.close()
+
+    # check if anything was deleted
+    if deleted == 0:
+        return({"error": "Expense not found"}), 404
+    return "", 204
 
 
 if __name__ == "__main__":
