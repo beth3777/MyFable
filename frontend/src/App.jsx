@@ -19,34 +19,68 @@ function App() {
     }
     loadBooks();
   }, []);
-
-}
-
-async function addBook(newBook){
-  try{
-    const response = await fetch(API, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body:JSON.stringify(newExpense)
-    })
-    if(!response.ok) throw new Error("add failed");
-    const savedBook = await response.json()
-    setBooks([...books, savedBook])
-  }catch(err){
-    console.log("Couldn't add book", err);
+  async function addBook(newBook){
+    try{
+      const response = await fetch(API, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body:JSON.stringify(newBook)
+      })
+      if(!response.ok) throw new Error("add failed");
+      const savedBook = await response.json()
+      setBooks([...books, savedBook])
+    }catch(err){
+      console.log("Couldn't add book", err);
+    }
   }
-}
-return(
-  <main className = "app">
-    <header>
-      <h1 className='wordmark'>MyFable</h1>
-      <p className='tagline'>track what you read</p>
-    </header>
 
-    {serverDown && (
-      <p>Can't reach server. Start Flask with python app.py and refresh</p>
-    )}
-  </main>
-)
+  async function deleteBook(){
+    try{
+      const response = await fetch(`${API}/${id}`, {method:"DELETE"});
+      if(!response.ok) throw new Error("Delete failed");
+      setBooks(books.filter((book) => book.id !== id));
+
+    }catch(err){
+      console.log("Could not delete book", err)
+    }
+  }
+
+  async function updateBook(id, changes ){
+    try{
+      const response  = await fetch(`${API}//${id}`, {
+        method:"PATCH",
+        header:{"Content-Type": "application/json"},
+        body: JSON.stringify(changes)
+      });
+
+      if (!response.ok) throw new Error("Update failed");
+      const updated = await response.json();
+      setBooks(books.map((book) => (book.id === id ? updated : book)));
+      return true;
+
+    }catch(err){
+      console.log("Couldn't updaate book", err);
+      return false;
+    }
+  }
+
+  return (
+    <main className = "app">
+      <header>
+        <h1 className='wordmark'>MyFable</h1>
+        <p className='tagline'>track what you read</p>
+      </header>
+
+      {serverDown && (
+        <p>Can't reach server. Start Flask with python app.py and refresh</p>
+      )}
+
+      <input onAddBook = {addBook} />
+    </main>
+  )
+
+}
+
+
 
 export default App
