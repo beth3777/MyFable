@@ -10,7 +10,7 @@ function App() {
       try{
         const response = await fetch(API);
         const data = await response.json();
-        setBooks(data)
+        setBooks(data);
 
       }catch(err){
         console.log("Couldn't reach server", err)
@@ -21,5 +21,32 @@ function App() {
   }, []);
 
 }
+
+async function addBook(newBook){
+  try{
+    const response = await fetch(API, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body:JSON.stringify(newExpense)
+    })
+    if(!response.ok) throw new Error("add failed");
+    const savedBook = await response.json()
+    setBooks([...books, savedBook])
+  }catch(err){
+    console.log("Couldn't add book", err);
+  }
+}
+return(
+  <main className = "app">
+    <header>
+      <h1 className='wordmark'>MyFable</h1>
+      <p className='tagline'>track what you read</p>
+    </header>
+
+    {serverDown && (
+      <p>Can't reach server. Start Flask with python app.py and refresh</p>
+    )}
+  </main>
+)
 
 export default App
