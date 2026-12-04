@@ -75,7 +75,12 @@ function App() {
         <p>Can't reach server. Start Flask with python app.py and refresh</p>
       )}
 
-      <input onAddBook = {addBook} />
+      <Input onAddBook={addBook} />
+      <BookList
+        books = {books}
+        onDeleteBook = {deleteBook}
+        onUpdateBook = {updateBook}
+      />
     </main>
   )
 
