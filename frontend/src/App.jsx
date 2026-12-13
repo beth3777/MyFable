@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Input from "./input";
 import BookList from "./List";
+import BookSearch from "./BookSearch";
 
 const API = "http://127.0.0.1:5000/api/books";
 
@@ -90,7 +91,7 @@ function App() {
           Can't reach the server. Start Flask with python app.py, then refresh.
         </p>
       )}
-
+      <BookSearch books={books} onPickBook={addBook} />
       <Input onAddBook={addBook} />
       <BookList
         books={books}

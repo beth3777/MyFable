@@ -1,0 +1,351 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;600&display=swap');
+
+:root {
+  --bg: #f6f4ee;
+  --surface: #ffffff;
+  --surface-tint: #fcfbf7;
+  --ink: #141414;
+  --muted: #57534e;
+
+  --accent-lime: #c8ff00;
+  --accent-lilac: #c4b5fd;
+  --accent-sky: #bae6fd;
+  --danger: #ff5c5c;
+
+  --border: 2.5px solid #141414;
+  --shadow: 4px 4px 0px #141414;
+  --shadow-lg: 6px 6px 0px #141414;
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(20, 20, 20, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: 'Space Grotesk', sans-serif;
+  min-height: 100vh;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+.app {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+/* =========================================
+   HEADER — Stacked Editorial Masthead
+   ========================================= */
+header {
+  background: var(--accent-lime);
+  border: var(--border);
+  box-shadow: var(--shadow-lg);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  transform: rotate(-0.6deg);
+  transition: transform 0.25s var(--ease-bounce);
+}
+
+header:hover {
+  transform: rotate(0deg) translate(-2px, -2px);
+}
+
+.wordmark {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.tagline {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.85;
+}
+
+.app > p:not(.empty) {
+  background: #ffe4e6;
+  color: #9f1239;
+  border: var(--border);
+  box-shadow: var(--shadow);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+/* =========================================
+   INPUT FORM — 3-Column Fields + Action Bar
+   ========================================= */
+.book-form {
+  background: var(--surface);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  padding: 1.35rem;
+  margin-bottom: 2rem;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.9fr;
+  gap: 1rem;
+}
+
+.book-form > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.book-form > .btn {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+input[type="text"] {
+  width: 100%;
+  background: var(--surface-tint);
+  border: 2px solid var(--ink);
+  padding: 0.65rem 0.85rem;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink);
+  transition: transform 0.16s var(--ease-snappy), background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.status-select,
+.edit-select {
+  width: 100%;
+  background: var(--surface-tint);
+  border: 2px solid var(--ink);
+  padding: 0.65rem 0.85rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-snappy), background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+input[type="text"]:focus,
+.status-select:focus,
+.edit-select:focus {
+  outline: none;
+  background: var(--surface);
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0px var(--ink);
+}
+
+.btn {
+  background: var(--accent-lilac);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow);
+  padding: 0.7rem 1.45rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease-bounce), box-shadow 0.15s var(--ease-snappy), background-color 0.15s ease;
+}
+
+.btn:hover {
+  background: var(--accent-lime);
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px var(--ink);
+}
+
+/* =========================================
+   BOOK CARDS — Shelf Slip Layout
+   ========================================= */
+.empty {
+  background: var(--surface);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  padding: 2.25rem 1.5rem;
+  text-align: center;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+
+.book-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.book {
+  background: var(--surface);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  padding: 1.05rem 1.25rem 1.05rem 1.5rem;
+  position: relative;
+
+  /* Two-row slip layout: Title + Status + Actions on row 1, Author on row 2 */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.65rem;
+  row-gap: 0.45rem;
+
+  animation: slipEnter 0.32s var(--ease-bounce) both;
+  transition: transform 0.2s var(--ease-bounce), box-shadow 0.2s var(--ease-snappy);
+}
+
+/* Colored spine stripe on the left edge */
+.book::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: var(--accent-lilac);
+  border-right: 2px solid var(--ink);
+  transition: background-color 0.2s ease, width 0.2s var(--ease-snappy);
+}
+
+.book:nth-child(3n + 2)::before {
+  background: var(--accent-sky);
+}
+
+.book:nth-child(3n + 3)::before {
+  background: var(--accent-lime);
+}
+
+.book:hover {
+  transform: translate(-2px, -3px) rotate(-0.4deg);
+  box-shadow: var(--shadow-lg);
+}
+
+.book:hover::before {
+  width: 14px;
+}
+
+.book-name {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-right: auto;
+}
+
+/* Color-coded reading status badges */
+.book-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--accent-sky);
+  border: 1.5px solid var(--ink);
+  padding: 0.2rem 0.55rem;
+}
+
+.book-status[data-status="Reading"] {
+  background: var(--accent-lilac);
+}
+
+.book-status[data-status="Finished"] {
+  background: var(--accent-lime);
+}
+
+/* Force author onto its own clean line below title + buttons */
+.book-author {
+  flex-basis: 100%;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.book-author::before {
+  content: "by ";
+  font-style: italic;
+}
+
+/* Action buttons */
+.book .delete {
+  background: var(--surface-tint);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  padding: 0.34rem 0.72rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-bounce), background-color 0.15s ease, color 0.15s ease;
+}
+
+.book .delete:first-of-type:hover {
+  background: var(--accent-lime);
+  transform: translateY(-1px);
+}
+
+.book .delete:last-of-type:hover {
+  background: var(--danger);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.book .delete:active {
+  transform: translate(2px, 2px);
+}
+
+/* Inline edit inputs inside a card */
+.edit-input {
+  flex: 1 1 150px;
+  padding: 0.48rem 0.7rem !important;
+  font-size: 0.88rem !important;
+}
+
+.edit-select {
+  width: auto;
+  padding: 0.46rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+@keyframes slipEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .book-form {
+    grid-template-columns: 1fr;
+  }
+
+  .book-form > .btn {
+    justify-self: stretch;
+  }
+}
