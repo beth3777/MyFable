@@ -1,111 +1,386 @@
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600&family=Young+Serif&display=swap");
+
+/* A reading nook at dusk: misty blue room, navy ink, one warm lamp.
+   The spine colour tells you a book's status:
+   lamp = reading now, peri = waiting, sage = finished. */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --mist: #dfe6f4;    /* page background */
+  --paper: #f3f6fc;   /* inside the text boxes */
+  --night: #232b45;   /* text and focus */
+  --muted: #5a6382;   /* authors, tagline, quiet buttons */
+  --lamp: #ffb347;    /* the accent: button, lamp glow, focus ring */
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --sage: #9dbfa4;
+  --peri: #9aa8e6;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  margin: 0;
+  min-height: 100vh;
+  background: var(--mist);
+  color: var(--night);
+  font-family: "Nunito", system-ui, sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.55;
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
+/* ---------- Page ---------- */
+.app {
+  position: relative;
+  isolation: isolate;
+  max-width: 640px;
   margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
+  padding: 64px 24px 112px;
+}
+
+/* The reading lamp: a soft glow behind the title.
+   It turns up when you click into any text box. */
+.lamp {
+  position: absolute;
+  top: -60px;
+  left: -80px;
+  z-index: -1;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: var(--lamp);
+  filter: blur(70px);
+  opacity: 0.28;
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.app:has(input:focus) .lamp {
+  opacity: 0.6;
+  transform: scale(1.12);
+}
+
+/* ---------- Title ---------- */
+.wordmark {
+  font-family: "Young Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(3.2rem, 13vw, 5.5rem);
+  line-height: 1;
+}
+
+/* each letter rises into place, one after another, when the page opens */
+.wordmark .letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.4em);
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation-delay: calc(var(--i) * 70ms + 150ms);
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tagline {
+  margin-top: 8px;
+  margin-bottom: 44px;
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+
+.notice {
+  margin-bottom: 28px;
+  padding: 12px 16px;
+  background: var(--paper);
+  border-left: 6px solid var(--lamp);
+  border-radius: 10px;
+}
+
+/* ---------- Form ---------- */
+.book-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 20px;
+  margin-bottom: 56px;
+}
+
+.field {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
+  gap: 6px;
+  flex: 1 1 200px;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+.field.field-status {
+  flex: 0 1 160px;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+.field label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.field input,
+.field select,
+.edit-input {
+  width: 100%;
+  font: inherit;
+  color: var(--night);
+  background: var(--paper);
+  border: 2px solid color-mix(in srgb, var(--night) 22%, transparent);
+  border-radius: 14px;
+  padding: 12px 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field select {
+  cursor: pointer;
+}
+
+.field input::placeholder,
+.edit-input::placeholder {
+  color: color-mix(in srgb, var(--night) 50%, var(--paper));
+}
+
+.field input:focus,
+.field select:focus,
+.edit-input:focus {
+  outline: none;
+  border-color: var(--night);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lamp) 55%, transparent);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--night);
+  background: var(--lamp);
+  border: none;
+  border-radius: 999px;
+  padding: 13px 28px;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--lamp) 50%, transparent);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--lamp) 55%, transparent);
+}
+
+/* pressing squishes it a little */
+.btn:active {
+  transform: scale(0.96);
+}
+
+.delete {
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 10px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.delete:hover {
+  color: var(--night);
+  background: color-mix(in srgb, var(--night) 8%, transparent);
+}
+
+.btn:focus-visible,
+.delete:focus-visible,
+.status-select:focus-visible {
+  outline: 3px solid var(--night);
+  outline-offset: 3px;
+}
+
+/* ---------- Shelves: one section for each status ---------- */
+.shelf + .shelf {
+  margin-top: 48px;
+}
+
+.shelf-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-family: "Young Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.shelf-count {
+  font-family: "Nunito", system-ui, sans-serif;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+/* ---------- Books: each one stands like a spine on a shelf ---------- */
+.book-list {
+  list-style: none;
+  display: grid;
+  gap: 22px;
+}
+
+.book {
+  --spine: var(--peri);
+  display: grid;
+  grid-template-columns: 8px 56px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: center;
+}
+
+.book.status-reading  { --spine: var(--lamp); }
+.book.status-TBR  { --spine: var(--peri); }
+.book.status-finished { --spine: var(--sage); }
+
+.book::before {
+  content: "";
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  width: 8px;
+  border-radius: 999px;
+  background: var(--spine);
+}
+
+.book-info {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.book-name {
+  font-family: "Young Serif", Georgia, serif;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.book-author {
+  color: var(--muted);
+}
+
+.book-actions {
+  grid-column: 4;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* the cover sits between the spine and the title */
+.book-cover {
+  grid-column: 2;
+  grid-row: 1;
+  width: 56px;
+  height: 84px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--paper);
+}
+
+/* books without a cover get a tile in their status colour */
+.book-cover-empty {
+  display: grid;
+  place-items: center;
+  font-family: "Young Serif", Georgia, serif;
+  font-size: 1.6rem;
+  color: var(--night);
+  background: color-mix(in srgb, var(--spine) 45%, var(--paper));
+}
+
+.book-year {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* the status picker inside each row */
+.status-select {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--night);
+  background: var(--paper);
+  border: 2px solid color-mix(in srgb, var(--night) 22%, transparent);
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-right: 6px;
+  cursor: pointer;
+}
+
+/* when you move a book, it settles into its new shelf */
+.book.just-moved {
+  animation: settle 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+/* while editing, the two boxes stack inside .book-info */
+.book-info .edit-input {
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+
+.book-info .edit-input + .edit-input {
+  margin-top: 6px;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 480px) {
+  .book-form .btn,
+  .field.field-status {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .book-actions {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    margin-top: 8px;
+    flex-wrap: wrap;
   }
 }
-p {
-  margin: 0;
-}
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
+@media (prefers-reduced-motion: reduce) {
+  .wordmark .letter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+  .book.just-moved {
+    animation: none;
+  }
+
+  .lamp,
+  .btn,
+  .delete,
+  .field input,
+  .field select,
+  .edit-input {
+    transition: none;
+  }
 }

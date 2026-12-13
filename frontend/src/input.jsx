@@ -4,7 +4,7 @@ import { STATUSES } from "./statuses";
 function Input({ onAddBook }) {
     const [nameValue, setNameValue] = useState("");
     const [authorValue, setAuthorValue] = useState("");
-    const [statusValue, setStatusValue] = useState("to-read");
+    const [statusValue, setStatusValue] = useState("TBR");
 
     const handleSubmit = (event) => {
         event.preventDefault();
@@ -15,7 +15,7 @@ function Input({ onAddBook }) {
 
         setNameValue("");
         setAuthorValue("");
-        setStatusValue("to-read");
+        setStatusValue("TBR");
     };
 
     return (

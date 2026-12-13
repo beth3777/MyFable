@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { STATUSES } from "./statuses";
+import { coverUrl } from "./openLibrary";
 
 // the order the shelves appear on the page
-const SHELF_ORDER = ["reading", "to-read", "finished"];
+const SHELF_ORDER = ["reading", "TBR", "finished"];
 
 function BookList({ books, onDeleteBook, onUpdateBook }) {
     const [editingId, setEditingId] = useState(null);
@@ -12,7 +13,7 @@ function BookList({ books, onDeleteBook, onUpdateBook }) {
 
     // books saved before statuses existed count as "to-read"
     function statusOf(book) {
-        return book.status || "to-read";
+        return book.status || "TBR";
     }
 
     function labelFor(value) {
@@ -28,6 +29,26 @@ function BookList({ books, onDeleteBook, onUpdateBook }) {
 
     function cancelEdit() {
         setEditingId(null);
+    }
+
+    function renderCover(book) {
+        const url = book.cover_id ? coverUrl(book.cover_id) : null;
+
+        if (url){
+            return <img className = "book-cover" src={url} alt="" />
+        }
+
+        return (
+            <div className="book-cover book-cover-empty">
+                {book.name ? book.name[0].toUpperCase() : "?"}
+            </div>
+        );
+    // if the book has a cover_id:
+    //   return an <img> with className="book-cover",
+    //   src from coverUrl(book.cover_id), and alt=""
+    // otherwise:
+    //   return a <div> with className="book-cover book-cover-empty",
+    //   aria-hidden="true", showing the first letter of book.name
     }
 
     async function saveEdit(id) {
@@ -58,6 +79,7 @@ function BookList({ books, onDeleteBook, onUpdateBook }) {
         if (editingId === book.id) {
             return (
                 <li key={book.id} className={`book status-${statusOf(book)}`}>
+                    {renderCover(book)}
                     <div className="book-info">
                         <input
                             className="edit-input"
@@ -89,9 +111,11 @@ function BookList({ books, onDeleteBook, onUpdateBook }) {
                 key={book.id}
                 className={`book status-${statusOf(book)}${movedId === book.id ? " just-moved" : ""}`}
             >
+                {renderCover(book)}
                 <div className="book-info">
                     <span className="book-name">{book.name}</span>
                     <span className="book-author">{book.author}</span>
+                    {book.year && <span className="book-year">First published {book.year}</span>}
                 </div>
                 <div className="book-actions">
                     <select
