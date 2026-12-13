@@ -12,6 +12,11 @@ def get_db():
 
     return conn
 
+def add_column_if_missing(conn, table, column, definition):
+    columns = [row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+    if column not in columns:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
 def init_db():
     conn = get_db()
     conn.execute("""
@@ -22,6 +27,8 @@ def init_db():
                 status TEXT
                 )
     """)
+    add_column_if_missing(conn, "books", "cover_id", "INTEGER")
+    add_column_if_missing(conn, "books", "year", "INTEGER")
 
     conn.commit()
     conn.close()
@@ -56,25 +63,37 @@ def add_books():
     data = request.get_json(silent= True) or {}
     name =str(data.get("name", "")).strip()
     author = str(data.get("author", "")).strip()
-    # status = str(data.get("status", "")).strip()
+    status = str(data.get("status", "")).strip()
+    cover_id = data.get("cover_id")
+    year = data.get("year")
 
+    if cover_id is not None and not isinstance(cover_id, int):
+        return jsonify({"error": "cover_id must be a number"}), 400
+    if year is not None and not isinstance(year, int):
+        return jsonify({"error": "year must be a number"}), 400
     if name == "":
         return jsonify({"error": "Name is required"}), 400
     if author == "":
         return jsonify({"error": "Author is required"}), 400
 
     conn = get_db()
-    cursor = conn.execute("INSERT INTO books (name, author) VALUES (?,?)", (name, author))
+    cursor = conn.execute(
+        "INSERT INTO books (name, author, status, cover_id, year) VALUES (?, ?, ?, ?, ?)",
+        (name, author, status, cover_id, year)
+    )
     conn.commit()
 
     new_book_id  = cursor.lastrowid
     conn.close()
 
     return jsonify({
-        "id": new_book_id,
-        "name": name,
-        "author": author
-    }), 201
+    "id": new_book_id,
+    "name": name,
+    "author": author,
+    "status": status,
+    "cover_id": cover_id,
+    "year": year
+}), 201
 
 @app.route("/api/books/<int:book_id>", methods=["PATCH"])
 def update_book(book_id):
