@@ -245,7 +245,7 @@ body {
 
 .book::before {
   content: "";
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
   align-self: stretch;
   width: 8px;
   border-radius: 999px;
@@ -346,6 +346,27 @@ body {
 
 .empty {
   color: var(--muted);
+}
+.book-details {
+  grid-column: 3 / -1;
+  grid-row: 2;
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--paper);
+  border-radius: 12px;
+  font-size: 0.95rem;
+  animation: unfold 0.3s ease;
+}
+
+.book-description {
+  white-space: pre-line;
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 /* ---------- Small screens ---------- */

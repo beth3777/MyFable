@@ -10,6 +10,8 @@ function BookList({ books, onDeleteBook, onUpdateBook }) {
     const [draftName, setDraftName] = useState("");
     const [draftAuthor, setDraftAuthor] = useState("");
     const [movedId, setMovedId] = useState(null);
+    const [openId, setOpenId] = useState(null);
+    const [details, setDetails] = useState({});
 
     // books saved before statuses existed count as "to-read"
     function statusOf(book) {
@@ -43,12 +45,58 @@ function BookList({ books, onDeleteBook, onUpdateBook }) {
                 {book.name ? book.name[0].toUpperCase() : "?"}
             </div>
         );
-    // if the book has a cover_id:
-    //   return an <img> with className="book-cover",
-    //   src from coverUrl(book.cover_id), and alt=""
-    // otherwise:
-    //   return a <div> with className="book-cover book-cover-empty",
-    //   aria-hidden="true", showing the first letter of book.name
+    }
+    function setDetailFor(id, value) {
+        setDetails((current) => ({ ...current, [id]: value }));
+    }
+
+    // TODO 3 (you): data is the whole response from the work's page.
+    // Return the description as plain text.
+    // - If it is a string, return it.
+    // - If it is an object, the text is inside it. Use what you found in Step 1.
+    // - If it is missing, return "".
+    function descriptionText(data) {
+        const desc = data?.description;
+
+        if(!desc) return "";
+        if (typeof desc === "string") return desc;
+        if (typeof desc === "object" && typeof desc.value === "string") return desc.value;
+
+        return "";
+    }
+
+    async function toggleDetails(book) {
+        if (openId === book.id) {
+            setOpenId(null);
+            return;
+        }
+        setOpenId(book.id);
+
+        // already loaded once? Don't ask again.
+        if (details[book.id] && details[book.id].state === "done") return;
+
+        setDetailFor(book.id, { state: "loading", text: "" });
+
+        try {
+            // TODO 1 (you): fetch the work's page, using book.ol_key.
+            if(!book.ol_key) throw new Error ("Missing ol_key");
+
+            const response = await fetch (`https://openlibrary.org${book.ol_key}.json`);
+            if (!response.ok ) throw new Error ("fetch description failed");
+
+            // Remember to check response.ok, like your other fetches.
+            // Then turn the response into data with .json().
+            const data = await response.json();
+
+            // TODO 2 (you): save the result with setDetailFor.
+            setDetailFor(book.id, {
+                state: "done",
+                text: descriptionText(data)
+            });
+            // state should be "done", and text comes from descriptionText(data).
+        } catch (err) {
+            setDetailFor(book.id, { state: "error", text: "" });
+        }
     }
 
     async function saveEdit(id) {
@@ -131,6 +179,15 @@ function BookList({ books, onDeleteBook, onUpdateBook }) {
                         ))}
                     </select>
                     <button className="delete" onClick={() => startEdit(book)}>Edit</button>
+                    {book.ol_key && (
+                        <button
+                            className="delete"
+                            aria-expanded={openId === book.id}
+                            onClick={() => toggleDetails(book)}
+                        >
+                            {openId === book.id ? "Hide" : "Details"}
+                        </button>
+                    )}
                     <button
                         className="delete"
                         aria-label={`Delete ${book.name}`}
@@ -139,6 +196,19 @@ function BookList({ books, onDeleteBook, onUpdateBook }) {
                         Delete
                     </button>
                 </div>
+                {openId === book.id && (
+                    <div className="book-details">
+                        {(!details[book.id] || details[book.id].state === "loading") && <p>Loading...</p>}
+                        {details[book.id]?.state === "error" && (
+                            <p>Couldn't load the description. Close this and try again?</p>
+                        )}
+                        {details[book.id]?.state === "done" && (
+                            details[book.id].text
+                                ? <p className="book-description">{details[book.id].text}</p>
+                                : <p>No description available for this book.</p>
+                        )}
+                    </div>
+                )}
             </li>
         );
     }
