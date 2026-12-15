@@ -36,7 +36,8 @@ function BookSearch({books, onPickBook}) {
             author: authorText(book),
             status: statusValue,
             cover_id: book.cover_i ?? null,
-            year: book.first_publish_year ?? null
+            year: book.first_publish_year ?? null,
+            ol_key: book.key ?? null,
         });
     }
 
