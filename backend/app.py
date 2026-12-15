@@ -3,6 +3,7 @@ from flask_cors import CORS
 
 import os
 import sqlite3
+import re
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "books.db")
 
@@ -29,6 +30,7 @@ def init_db():
     """)
     add_column_if_missing(conn, "books", "cover_id", "INTEGER")
     add_column_if_missing(conn, "books", "year", "INTEGER")
+    add_column_if_missing(conn, "books", "ol_key", "TEXT")
 
     conn.commit()
     conn.close()
@@ -66,6 +68,7 @@ def add_books():
     status = str(data.get("status", "")).strip()
     cover_id = data.get("cover_id")
     year = data.get("year")
+    ol_key = data.get ("ol_key");
 
     if cover_id is not None and not isinstance(cover_id, int):
         return jsonify({"error": "cover_id must be a number"}), 400
@@ -75,11 +78,13 @@ def add_books():
         return jsonify({"error": "Name is required"}), 400
     if author == "":
         return jsonify({"error": "Author is required"}), 400
+    if ol_key is not None  and not (isinstance(ol_key, str) and re.fullmatch(r"/works/OL\d+W",ol_key)):
+        return jsonify({"error": "ol_key must look like /works/OL123w"}), 400
 
     conn = get_db()
     cursor = conn.execute(
-        "INSERT INTO books (name, author, status, cover_id, year) VALUES (?, ?, ?, ?, ?)",
-        (name, author, status, cover_id, year)
+        "INSERT INTO books (name, author, status, cover_id, year,ol_key) VALUES (?, ?, ?, ?, ?, ?)",
+        (name, author, status, cover_id, year, ol_key)
     )
     conn.commit()
 
@@ -92,7 +97,8 @@ def add_books():
     "author": author,
     "status": status,
     "cover_id": cover_id,
-    "year": year
+    "year": year, 
+    "ol_key": ol_key
 }), 201
 
 @app.route("/api/books/<int:book_id>", methods=["PATCH"])
