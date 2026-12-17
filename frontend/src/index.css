@@ -1,17 +1,41 @@
-@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600&family=Young+Serif&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap");
 
-/* A reading nook at dusk: misty blue room, navy ink, one warm lamp.
-   The spine colour tells you a book's status:
-   lamp = reading now, peri = waiting, sage = finished. */
+/* Late-Night Archive: dark, atmospheric shelf themes with jewel-toned accents.
+   No harsh borders—depth comes from subtle translucent surfaces and glow. */
 :root {
-  --mist: #dfe6f4;    /* page background */
-  --paper: #f3f6fc;   /* inside the text boxes */
-  --night: #232b45;   /* text and focus */
-  --muted: #5a6382;   /* authors, tagline, quiet buttons */
-  --lamp: #ffb347;    /* the accent: button, lamp glow, focus ring */
+  --ink: #f2f4f3;
+  --paper: #16181a;
 
-  --sage: #9dbfa4;
-  --peri: #9aa8e6;
+  /* Shelf backgrounds */
+  --reading-bg: #101b16;
+  --tbr-bg: #111622;
+  --finished-bg: #1d1219;
+
+  /* Shelf accent colours */
+  --reading: #6ee7b7;   /* emerald mint */
+  --tbr: #93c5fd;       /* glacial blue */
+  --finished: #f9a8d4;  /* dusk rose */
+
+  --page: var(--reading-bg);
+  --accent: var(--reading);
+  --surface: rgba(255, 255, 255, 0.05);
+  --line: rgba(255, 255, 255, 0.11);
+  --muted: rgba(242, 244, 243, 0.58);
+}
+
+/* List.jsx sets data-shelf on the page */
+:root[data-shelf="TBR"] {
+  --page: var(--tbr-bg);
+  --accent: var(--tbr);
+}
+:root[data-shelf="finished"] {
+  --page: var(--finished-bg);
+  --accent: var(--finished);
+}
+
+html {
+  background: var(--page);
+  transition: background-color 0.6s ease;
 }
 
 *, *::before, *::after {
@@ -22,90 +46,523 @@
 
 body {
   min-height: 100vh;
-  background: var(--mist);
-  color: var(--night);
-  font-family: "Nunito", system-ui, sans-serif;
-  font-size: 1.05rem;
-  line-height: 1.55;
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* ---------- Page ---------- */
 .app {
-  position: relative;
-  isolation: isolate;
-  max-width: 640px;
+  max-width: 1060px;
   margin: 0 auto;
-  padding: 64px 24px 112px;
+  padding: 52px 28px 120px;
 }
 
-/* The reading lamp: a soft glow behind the title.
-   It turns up when you click into any text box. */
-.lamp {
-  position: absolute;
-  top: -60px;
-  left: -80px;
-  z-index: -1;
-  width: 340px;
-  height: 340px;
-  border-radius: 50%;
-  background: var(--lamp);
-  filter: blur(70px);
-  opacity: 0.28;
-  pointer-events: none;
-  transition: opacity 0.6s ease, transform 0.6s ease;
-}
-
-.app:has(input:focus) .lamp {
-  opacity: 0.6;
-  transform: scale(1.12);
-}
-
-/* ---------- Title ---------- */
 .wordmark {
-  font-family: "Young Serif", Georgia, serif;
-  font-weight: 400;
-  font-size: clamp(3.2rem, 13vw, 5.5rem);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 8.5vw, 4.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+
+.tagline {
+  margin-top: 10px;
+  margin-bottom: 36px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.notice {
+  margin-bottom: 24px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+/* ---------- Shelf bar & tabs ---------- */
+.shelf-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  background: color-mix(in srgb, var(--page) 85%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.6s ease;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+  letter-spacing: -0.01em;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -15px;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.5s ease;
+}
+
+.tab[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.tab[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab-count {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 600;
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.tab[aria-pressed="true"] .tab-count {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  color: #0b0e0d;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  transition: transform 0.15s ease, filter 0.15s ease, background-color 0.5s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-ghost {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.add-btn {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  padding: 9px 16px;
+}
+
+.add-btn span:first-child {
+  font-size: 1.2rem;
   line-height: 1;
 }
 
-/* each letter rises into place, one after another, when the page opens */
-.wordmark .letter {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(0.4em);
-  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
-  animation-delay: calc(var(--i) * 70ms + 150ms);
+.delete {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 12px;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
-@keyframes rise {
+.delete:hover {
+  color: #0b0e0d;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.btn:focus-visible,
+.delete:focus-visible,
+.tab:focus-visible,
+.tile:focus-visible,
+.seg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Notes ---------- */
+.move-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.empty {
+  padding: 48px 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* ---------- The covers ---------- */
+.book-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+  gap: 32px 24px;
+  padding-top: 34px;
+}
+
+.book-grid > li {
+  animation: shelve 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+}
+
+@keyframes shelve {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
   to {
     opacity: 1;
     transform: none;
   }
 }
 
-.tagline {
-  margin-top: 8px;
-  margin-bottom: 44px;
-  font-size: 1.1rem;
+.tile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tile-cover,
+.sheet-cover {
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.75);
+}
+
+.tile-cover {
+  width: 100%;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.tile:hover .tile-cover {
+  transform: translateY(-5px);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 18px 34px -12px rgba(0, 0, 0, 0.85);
+}
+
+.tile-cover img,
+.sheet-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Fallback cover: glowing monogram on dark glass */
+.tile-letter {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 14px 16px;
+  font-weight: 800;
+  font-size: 3.4rem;
+  line-height: 0.85;
+  color: var(--accent);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.35));
+  transition: color 0.5s ease;
+}
+
+.tile-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 12px;
+  font-weight: 700;
+  font-size: 0.96rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.tile-author {
+  display: block;
+  margin-top: 3px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
-.notice {
-  margin-bottom: 28px;
-  padding: 12px 16px;
+/* ---------- Side sheets ---------- */
+.sheet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(460px, 100vw);
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
   background: var(--paper);
-  border-left: 6px solid var(--lamp);
-  border-radius: 10px;
+  border: none;
+  border-left: 1px solid var(--line);
+  box-shadow: -20px 0 50px rgba(0, 0, 0, 0.65);
 }
 
-/* ---------- Form ---------- */
+.sheet::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.sheet[open] {
+  animation: slide-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+.sheet-body {
+  height: 100%;
+  overflow-y: auto;
+  padding: 28px 28px 40px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.sheet-head-end {
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+.sheet-heading {
+  font-weight: 800;
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+}
+
+.sheet-sub {
+  margin: 30px 0 16px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.added-note {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--finished) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--finished) 40%, transparent);
+  color: var(--finished);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+/* Book detail page */
+.sheet-book {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.sheet-cover {
+  flex: none;
+  width: 128px;
+}
+
+.sheet-cover .tile-letter {
+  font-size: 2.8rem;
+}
+
+.sheet-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.sheet-title {
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.sheet-author {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.sheet-year {
+  margin-top: 4px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Segmented shelf picker */
+.segmented {
+  display: flex;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.seg {
+  flex: 1;
+  padding: 8px 10px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.seg:hover {
+  color: var(--ink);
+}
+
+.seg-reading[aria-pressed="true"] {
+  background: var(--reading);
+  color: #0b0e0d;
+}
+.seg-TBR[aria-pressed="true"] {
+  background: var(--tbr);
+  color: #0b0e0d;
+}
+.seg-finished[aria-pressed="true"] {
+  background: var(--finished);
+  color: #0b0e0d;
+}
+
+.seg:focus-visible {
+  outline-offset: -2px;
+}
+
+.sheet-desc {
+  margin: 24px 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.book-description {
+  white-space: pre-line;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: rgba(242, 244, 243, 0.86);
+}
+
+.sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- Form fields ---------- */
 .book-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 18px 20px;
-  margin-bottom: 56px;
+  gap: 14px 16px;
 }
 
 .field {
@@ -120,8 +577,12 @@ body {
 }
 
 .field label {
+  font-family: "JetBrains Mono", monospace;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .field input,
@@ -129,12 +590,12 @@ body {
 .edit-input {
   width: 100%;
   font: inherit;
-  color: var(--night);
-  background: var(--paper);
-  border: 2px solid color-mix(in srgb, var(--night) 22%, transparent);
-  border-radius: 14px;
-  padding: 12px 16px;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .field select {
@@ -143,265 +604,82 @@ body {
 
 .field input::placeholder,
 .edit-input::placeholder {
-  color: color-mix(in srgb, var(--night) 50%, var(--paper));
+  color: rgba(242, 244, 243, 0.32);
 }
 
-.field input:focus,
-.field select:focus,
-.edit-input:focus {
+.field input:focus-visible,
+.field select:focus-visible,
+.edit-input:focus-visible {
   outline: none;
-  border-color: var(--night);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lamp) 55%, transparent);
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.09);
 }
 
-/* ---------- Buttons ---------- */
-.btn {
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  color: var(--night);
-  background: var(--lamp);
-  border: none;
-  border-radius: 999px;
-  padding: 13px 28px;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--lamp) 50%, transparent);
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px color-mix(in srgb, var(--lamp) 55%, transparent);
-}
-
-/* pressing squishes it a little */
-.btn:active {
-  transform: scale(0.96);
-}
-
-.delete {
-  font: inherit;
-  font-size: 0.95rem;
-  cursor: pointer;
-  color: var(--muted);
-  background: none;
-  border: none;
-  border-radius: 8px;
-  padding: 4px 10px;
-  transition: color 0.2s, background 0.2s;
-}
-
-.delete:hover {
-  color: var(--night);
-  background: color-mix(in srgb, var(--night) 8%, transparent);
-}
-
-.btn:focus-visible,
-.delete:focus-visible,
-.status-select:focus-visible {
-  outline: 3px solid var(--night);
-  outline-offset: 3px;
-}
-
-/* ---------- Shelves: one section for each status ---------- */
-.shelf + .shelf {
-  margin-top: 48px;
-}
-
-.shelf-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 20px;
-  font-family: "Young Serif", Georgia, serif;
-  font-weight: 400;
-  font-size: 1.6rem;
-  line-height: 1.2;
-}
-
-.shelf-count {
-  font-family: "Nunito", system-ui, sans-serif;
-  font-size: 1rem;
-  color: var(--muted);
-}
-
-/* ---------- Books: each one stands like a spine on a shelf ---------- */
-.book-list {
-  list-style: none;
-  display: grid;
-  gap: 22px;
-}
-
-.book {
-  --spine: var(--peri);
-  display: grid;
-  grid-template-columns: 8px 56px minmax(0, 1fr) auto;
-  column-gap: 16px;
-  align-items: center;
-}
-
-.book.status-reading  { --spine: var(--lamp); }
-.book.status-TBR  { --spine: var(--peri); }
-.book.status-finished { --spine: var(--sage); }
-
-.book::before {
-  content: "";
-  grid-row: 1 / span 3;
-  align-self: stretch;
-  width: 8px;
-  border-radius: 999px;
-  background: var(--spine);
-}
-
-.book-info {
-  grid-column: 3;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.book-name {
-  font-family: "Young Serif", Georgia, serif;
-  font-size: 1.25rem;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.book-author {
-  color: var(--muted);
-}
-
-.book-actions {
-  grid-column: 4;
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* the cover sits between the spine and the title */
-.book-cover {
-  grid-column: 2;
-  grid-row: 1;
-  width: 56px;
-  height: 84px;
-  border-radius: 6px;
-  object-fit: cover;
-  background: var(--paper);
-}
-
-/* books without a cover get a tile in their status colour */
-.book-cover-empty {
-  display: grid;
-  place-items: center;
-  font-family: "Young Serif", Georgia, serif;
-  font-size: 1.6rem;
-  color: var(--night);
-  background: color-mix(in srgb, var(--spine) 45%, var(--paper));
-}
-
-.book-year {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-/* the status picker inside each row */
-.status-select {
-  font: inherit;
-  font-size: 0.9rem;
-  color: var(--night);
-  background: var(--paper);
-  border: 2px solid color-mix(in srgb, var(--night) 22%, transparent);
-  border-radius: 999px;
-  padding: 3px 10px;
-  margin-right: 6px;
-  cursor: pointer;
-}
-
-/* when you move a book, it settles into its new shelf */
-.book.just-moved {
-  animation: settle 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-@keyframes settle {
-  from {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* while editing, the two boxes stack inside .book-info */
-.book-info .edit-input {
-  padding: 8px 12px;
-  border-radius: 12px;
-}
-
-.book-info .edit-input + .edit-input {
-  margin-top: 6px;
-}
-
-.empty {
-  color: var(--muted);
-}
-.book-details {
-  grid-column: 3 / -1;
-  grid-row: 2;
-  margin-top: 14px;
-  padding: 14px 16px;
-  background: var(--paper);
-  border-radius: 12px;
-  font-size: 0.95rem;
-  animation: unfold 0.3s ease;
-}
-
-.book-description {
-  white-space: pre-line;
-}
-
-@keyframes unfold {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
+.edit-input + .edit-input {
+  margin-top: 8px;
 }
 
 /* ---------- Small screens ---------- */
-@media (max-width: 480px) {
-  .book-form .btn,
-  .field.field-status {
-    width: 100%;
-    flex-basis: 100%;
+@media (max-width: 640px) {
+  .app {
+    padding: 32px 16px 96px;
   }
 
-  .book-actions {
-    grid-column: 3 / -1;
-    grid-row: 2;
-    margin-top: 8px;
-    flex-wrap: wrap;
+  .add-btn-label {
+    display: none;
+  }
+
+  .add-btn {
+    padding: 8px 12px;
+  }
+
+  .book-grid {
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: 24px 14px;
+  }
+
+  .sheet {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: auto;
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+  }
+
+  .sheet[open] {
+    animation-name: slide-up;
+  }
+
+  .sheet-body {
+    padding: 20px 20px 32px;
+  }
+
+  .book-form .btn {
+    width: 100%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wordmark .letter {
-    animation: none;
-    opacity: 1;
-    transform: none;
+  html,
+  .shelf-bar,
+  .tile-letter {
+    transition: none;
   }
 
-  .book.just-moved {
+  .book-grid > li,
+  .sheet[open] {
     animation: none;
   }
 
-  .lamp,
+  .tab::after,
+  .tab,
   .btn,
   .delete,
-  .field input,
-  .field select,
-  .edit-input {
+  .tile-cover,
+  .seg {
     transition: none;
   }
 }
