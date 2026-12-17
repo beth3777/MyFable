@@ -10,6 +10,7 @@ function BookSearch({books, onPickBook}) {
     const [error, setError] = useState(false);
     const [searched, setSearched] = useState(false);
     const [statusValue, setStatusValue] = useState("TBR");
+    const [addError, setAddError] = useState("");
 
     // TODO 3: Turn a cover number into a picture address
     function coverUrl(coverId) {
@@ -31,14 +32,15 @@ function BookSearch({books, onPickBook}) {
     }
 
     async function pickBook(book) {
-        await onPickBook({
+        const ok = await onPickBook({
             name: book.title,
             author: authorText(book),
             status: statusValue,
             cover_id: book.cover_i ?? null,
             year: book.first_publish_year ?? null,
-            ol_key: book.key ?? null,
+            ol_key: book.key ?? null
         });
+        setAddError(ok ? "" : `Couldn't add "${book.title}". Try again?`);
     }
 
     async function searchBooks(event) {
@@ -105,6 +107,7 @@ function BookSearch({books, onPickBook}) {
             {!loading && !error && searched && results.length === 0 && (
                 <p className="muted-note">No books found. Try different words.</p>
             )}
+            {addError && <p className="muted-note">{addError}</p>}
 
             <ul className="search-results">
                 {results.map((book, index) => (
