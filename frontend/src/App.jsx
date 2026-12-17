@@ -1,13 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Input from "./input";
 import BookList from "./List";
 import BookSearch from "./BookSearch";
+import { statusLabel } from "./statuses";
 
 const API = "http://127.0.0.1:5000/api/books";
 
 function App() {
   const [books, setBooks] = useState([]);
   const [serverDown, setServerDown] = useState(false);
+  const [addedNote, setAddedNote] = useState("");
+  const addSheet = useRef(null);
 
   useEffect(() => {
     async function loadBooks() {
@@ -33,8 +36,11 @@ function App() {
       if (!response.ok) throw new Error("add failed");
       const savedBook = await response.json();
       setBooks([...books, savedBook]);
+      setAddedNote(`Added “${savedBook.name}” to ${statusLabel(savedBook.status)}.`);
+      return true;
     } catch (err) {
       console.log("Couldn't add book", err);
+      return false;
     }
   }
 
@@ -65,24 +71,26 @@ function App() {
     }
   }
 
+  // ---- the "Add a book" side sheet (a native <dialog>) ----
+  function openAdd() {
+    addSheet.current.showModal();
+    const searchBox = document.getElementById("search-query");
+    if (searchBox) searchBox.focus();
+  }
+
+  function closeAdd() {
+    addSheet.current.close();
+  }
+
+  // a click on the dimmed area lands on the <dialog> itself, so it closes
+  function handleSheetClick(event) {
+    if (event.target === addSheet.current) closeAdd();
+  }
+
   return (
     <main className="app">
-      <div className="lamp" aria-hidden="true"></div>
-
-      <header>
-        {/* the title is split into letters so each one can rise in separately */}
-        <h1 className="wordmark" aria-label="MyFable">
-          {"MyFable".split("").map((letter, index) => (
-            <span
-              key={index}
-              className="letter"
-              style={{ "--i": index }}
-              aria-hidden="true"
-            >
-              {letter}
-            </span>
-          ))}
-        </h1>
+      <header className="masthead">
+        <h1 className="wordmark">MyFable</h1>
         <p className="tagline">track what you read</p>
       </header>
 
@@ -91,13 +99,34 @@ function App() {
           Can't reach the server. Start Flask with python app.py, then refresh.
         </p>
       )}
-      <BookSearch books={books} onPickBook={addBook} />
-      <Input onAddBook={addBook} />
+
       <BookList
         books={books}
         onDeleteBook={deleteBook}
         onUpdateBook={updateBook}
+        onAddClick={openAdd}
       />
+
+      <dialog
+        ref={addSheet}
+        className="sheet"
+        onClick={handleSheetClick}
+        onClose={() => setAddedNote("")}
+      >
+        <div className="sheet-body">
+          <div className="sheet-head">
+            <h2 className="sheet-heading">Add a book</h2>
+            <button type="button" className="delete" onClick={closeAdd}>Close</button>
+          </div>
+
+          {addedNote && <p className="added-note" role="status">{addedNote}</p>}
+
+          <BookSearch books={books} onPickBook={addBook} />
+
+          <h2 className="sheet-sub">Or add one by hand</h2>
+          <Input onAddBook={addBook} />
+        </div>
+      </dialog>
     </main>
   );
 }
