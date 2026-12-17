@@ -1,240 +1,318 @@
-import { useState } from "react";
-import { STATUSES } from "./statuses";
+import { useState, useRef, useEffect } from "react";
+import { STATUSES, statusLabel } from "./statuses";
 import { coverUrl } from "./openLibrary";
 
-// the order the shelves appear on the page
+// the order the shelf names appear in
 const SHELF_ORDER = ["reading", "TBR", "finished"];
 
-function BookList({ books, onDeleteBook, onUpdateBook }) {
-    const [editingId, setEditingId] = useState(null);
+function BookList({ books, onDeleteBook, onUpdateBook, onAddClick }) {
+    const [tab, setTab] = useState(null);
+    const [selectedId, setSelectedId] = useState(null);
+    const [editing, setEditing] = useState(false);
     const [draftName, setDraftName] = useState("");
     const [draftAuthor, setDraftAuthor] = useState("");
-    const [movedId, setMovedId] = useState(null);
-    const [openId, setOpenId] = useState(null);
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const [details, setDetails] = useState({});
+    const [moveNote, setMoveNote] = useState(null);
+    const noteTimer = useRef(null);
+    const sheetRef = useRef(null);
 
-    // books saved before statuses existed count as "to-read"
+    // any status we don't recognise counts as "TBR", so a book never disappears
     function statusOf(book) {
-        return book.status || "TBR";
+        const known = STATUSES.some((status) => status.value === book.status);
+        return known ? book.status : "TBR";
     }
 
-    function labelFor(value) {
-        const match = STATUSES.find((status) => status.value === value);
-        return match ? match.label : value;
+    function countFor(status) {
+        return books.filter((book) => statusOf(book) === status).length;
     }
 
+    // Until you click a shelf yourself, show the first one that has books in it.
+    const activeShelf =
+        tab || SHELF_ORDER.find((status) => countFor(status) > 0) || "reading";
+    const shelfBooks = books.filter((book) => statusOf(book) === activeShelf);
+    const selected = books.find((book) => book.id === selectedId) || null;
+    const selectedDetails = selected ? details[selected.id] : null;
+
+    // The whole page takes the colour of the open shelf. The colours live in
+    // index.css and are chosen by this data-shelf attribute.
+    useEffect(() => {
+        document.documentElement.dataset.shelf = activeShelf;
+    }, [activeShelf]);
+
+    // Open or close the side sheet to match which book is selected.
+    useEffect(() => {
+        const sheet = sheetRef.current;
+        if (!sheet) return;
+        if (selected && !sheet.open) sheet.showModal();
+        if (!selected && sheet.open) sheet.close();
+    }, [selected]);
+
+    function closeSheet() {
+        setSelectedId(null);
+        setEditing(false);
+        setConfirmDelete(false);
+    }
+
+    // a click on the dimmed area lands on the <dialog> itself, so it closes
+    function handleSheetClick(event) {
+        if (event.target === sheetRef.current) sheetRef.current.close();
+    }
+
+    function openBook(book) {
+        setSelectedId(book.id);
+        setEditing(false);
+        setConfirmDelete(false);
+        loadDetails(book);
+    }
+
+    // ---- editing ----
     function startEdit(book) {
-        setEditingId(book.id);
+        setEditing(true);
         setDraftName(book.name);
         setDraftAuthor(book.author);
     }
 
-    function cancelEdit() {
-        setEditingId(null);
+    async function saveEdit(book) {
+        if (draftName.trim() === "" || draftAuthor.trim() === "") return;
+
+        const ok = await onUpdateBook(book.id, {
+            name: draftName,
+            author: draftAuthor
+        });
+        if (ok) setEditing(false);
     }
 
-    function renderCover(book) {
-        const url = book.cover_id ? coverUrl(book.cover_id) : null;
+    function handleEditKeyDown(event, book) {
+        if (event.key === "Enter") saveEdit(book);
+    }
 
-        if (url){
-            return <img className = "book-cover" src={url} alt="" />
+    // ---- moving a book to another shelf ----
+    async function changeStatus(book, newStatus) {
+        if (statusOf(book) === newStatus) return;
+
+        const ok = await onUpdateBook(book.id, { status: newStatus });
+        if (ok) {
+            // the book leaves this shelf, so say where it went
+            clearTimeout(noteTimer.current);
+            setMoveNote({ name: book.name, status: newStatus });
+            noteTimer.current = setTimeout(() => setMoveNote(null), 6000);
         }
-
-        return (
-            <div className="book-cover book-cover-empty">
-                {book.name ? book.name[0].toUpperCase() : "?"}
-            </div>
-        );
     }
+
+    function viewMovedShelf() {
+        setTab(moveNote.status);
+        setMoveNote(null);
+    }
+
+    // ---- descriptions (loaded when a book's sheet opens) ----
     function setDetailFor(id, value) {
         setDetails((current) => ({ ...current, [id]: value }));
     }
 
-    // TODO 3 (you): data is the whole response from the work's page.
-    // Return the description as plain text.
-    // - If it is a string, return it.
-    // - If it is an object, the text is inside it. Use what you found in Step 1.
-    // - If it is missing, return "".
     function descriptionText(data) {
         const desc = data?.description;
 
-        if(!desc) return "";
+        if (!desc) return "";
         if (typeof desc === "string") return desc;
         if (typeof desc === "object" && typeof desc.value === "string") return desc.value;
 
         return "";
     }
 
-    async function toggleDetails(book) {
-        if (openId === book.id) {
-            setOpenId(null);
-            return;
-        }
-        setOpenId(book.id);
+    async function loadDetails(book) {
+        if (!book.ol_key) return;
 
-        // already loaded once? Don't ask again.
-        if (details[book.id] && details[book.id].state === "done") return;
+        // already loaded, or loading right now? Don't ask again.
+        const existing = details[book.id];
+        if (existing && (existing.state === "done" || existing.state === "loading")) return;
 
         setDetailFor(book.id, { state: "loading", text: "" });
 
         try {
-            // TODO 1 (you): fetch the work's page, using book.ol_key.
-            if(!book.ol_key) throw new Error ("Missing ol_key");
-
-            const response = await fetch (`https://openlibrary.org${book.ol_key}.json`);
-            if (!response.ok ) throw new Error ("fetch description failed");
-
-            // Remember to check response.ok, like your other fetches.
-            // Then turn the response into data with .json().
+            const response = await fetch(`https://openlibrary.org${book.ol_key}.json`);
+            if (!response.ok) throw new Error("fetch description failed");
             const data = await response.json();
 
-            // TODO 2 (you): save the result with setDetailFor.
             setDetailFor(book.id, {
                 state: "done",
                 text: descriptionText(data)
             });
-            // state should be "done", and text comes from descriptionText(data).
         } catch (err) {
             setDetailFor(book.id, { state: "error", text: "" });
         }
     }
 
-    async function saveEdit(id) {
-        if (draftName.trim() === "" || draftAuthor.trim() === "") return;
-
-        const ok = await onUpdateBook(id, {
-            name: draftName,
-            author: draftAuthor
-        });
-        if (ok) setEditingId(null);
-    }
-
-    async function changeStatus(id, newStatus) {
-        const ok = await onUpdateBook(id, { status: newStatus });
-        if (ok) {
-            // remember which book just moved, so it can settle into its new shelf
-            setMovedId(id);
-            setTimeout(() => setMovedId(null), 700);
-        }
-    }
-
-    function handleEditKeyDown(event, id) {
-        if (event.key === "Enter") saveEdit(id);
-        if (event.key === "Escape") cancelEdit();
-    }
-
-    function renderBook(book) {
-        if (editingId === book.id) {
-            return (
-                <li key={book.id} className={`book status-${statusOf(book)}`}>
-                    {renderCover(book)}
-                    <div className="book-info">
-                        <input
-                            className="edit-input"
-                            type="text"
-                            aria-label="Book name"
-                            value={draftName}
-                            onChange={(e) => setDraftName(e.target.value)}
-                            onKeyDown={(e) => handleEditKeyDown(e, book.id)}
-                        />
-                        <input
-                            className="edit-input"
-                            type="text"
-                            aria-label="Author's name"
-                            value={draftAuthor}
-                            onChange={(e) => setDraftAuthor(e.target.value)}
-                            onKeyDown={(e) => handleEditKeyDown(e, book.id)}
-                        />
-                    </div>
-                    <div className="book-actions">
-                        <button className="delete" onClick={() => saveEdit(book.id)}>Save</button>
-                        <button className="delete" onClick={cancelEdit}>Cancel</button>
-                    </div>
-                </li>
-            );
-        }
-
+    // ---- pieces of the page ----
+    function coverContent(book) {
+        const src = coverUrl(book.cover_id);
+        if (src) return <img src={src} alt="" />;
         return (
-            <li
-                key={book.id}
-                className={`book status-${statusOf(book)}${movedId === book.id ? " just-moved" : ""}`}
-            >
-                {renderCover(book)}
-                <div className="book-info">
-                    <span className="book-name">{book.name}</span>
-                    <span className="book-author">{book.author}</span>
-                    {book.year && <span className="book-year">First published {book.year}</span>}
-                </div>
-                <div className="book-actions">
-                    <select
-                        className="status-select"
-                        aria-label={`Status for ${book.name}`}
-                        value={statusOf(book)}
-                        onChange={(e) => changeStatus(book.id, e.target.value)}
-                    >
-                        {STATUSES.map((status) => (
-                            <option key={status.value} value={status.value}>
-                                {status.label}
-                            </option>
-                        ))}
-                    </select>
-                    <button className="delete" onClick={() => startEdit(book)}>Edit</button>
-                    {book.ol_key && (
-                        <button
-                            className="delete"
-                            aria-expanded={openId === book.id}
-                            onClick={() => toggleDetails(book)}
-                        >
-                            {openId === book.id ? "Hide" : "Details"}
-                        </button>
-                    )}
-                    <button
-                        className="delete"
-                        aria-label={`Delete ${book.name}`}
-                        onClick={() => onDeleteBook(book.id)}
-                    >
-                        Delete
-                    </button>
-                </div>
-                {openId === book.id && (
-                    <div className="book-details">
-                        {(!details[book.id] || details[book.id].state === "loading") && <p>Loading...</p>}
-                        {details[book.id]?.state === "error" && (
-                            <p>Couldn't load the description. Close this and try again?</p>
-                        )}
-                        {details[book.id]?.state === "done" && (
-                            details[book.id].text
-                                ? <p className="book-description">{details[book.id].text}</p>
-                                : <p>No description available for this book.</p>
-                        )}
-                    </div>
-                )}
+            <span className="tile-letter" aria-hidden="true">
+                {book.name ? book.name[0] : "?"}
+            </span>
+        );
+    }
+
+    function renderTile(book, index) {
+        return (
+            <li key={book.id} style={{ "--i": index }}>
+                <button type="button" className="tile" onClick={() => openBook(book)}>
+                    <span className="tile-cover">{coverContent(book)}</span>
+                    <span className="tile-title">{book.name}</span>
+                    <span className="tile-author">{book.author}</span>
+                </button>
             </li>
         );
     }
 
     return (
-        <section>
-            {books.length === 0 && (
-                <p className="empty">Nothing on the shelf yet. Add your first book above.</p>
+        <section className="shelves">
+            <div className="shelf-bar">
+                <div className="tabs" role="group" aria-label="Shelves">
+                    {SHELF_ORDER.map((status) => (
+                        <button
+                            key={status}
+                            type="button"
+                            className="tab"
+                            aria-pressed={activeShelf === status}
+                            onClick={() => setTab(status)}
+                        >
+                            {statusLabel(status)}
+                            <span className="tab-count">{countFor(status)}</span>
+                        </button>
+                    ))}
+                </div>
+
+                <button type="button" className="btn add-btn" aria-label="Add book" onClick={onAddClick}>
+                    <span aria-hidden="true">+</span>
+                    <span className="add-btn-label">Add book</span>
+                </button>
+            </div>
+
+            {moveNote && (
+                <div className="move-note" role="status">
+                    <span>Moved “{moveNote.name}” to {statusLabel(moveNote.status)}.</span>
+                    <button type="button" className="delete" onClick={viewMovedShelf}>
+                        View {statusLabel(moveNote.status)}
+                    </button>
+                </div>
             )}
 
-            {SHELF_ORDER.map((status) => {
-                const shelfBooks = books.filter((book) => statusOf(book) === status);
-                if (shelfBooks.length === 0) return null;
+            {books.length === 0 && (
+                <p className="empty">Nothing on the shelf yet. Use Add book to start.</p>
+            )}
+            {books.length > 0 && shelfBooks.length === 0 && (
+                <p className="empty">Nothing in {statusLabel(activeShelf)} yet.</p>
+            )}
 
-                return (
-                    <div key={status} className="shelf">
-                        <h2 className="shelf-title">
-                            {labelFor(status)}
-                            <span className="shelf-count">{shelfBooks.length}</span>
-                        </h2>
-                        <ul className="book-list">
-                            {shelfBooks.map(renderBook)}
-                        </ul>
+            {/* the key makes the grid start fresh when you switch shelves, so the covers rise in again */}
+            <ul className="book-grid" key={activeShelf}>
+                {shelfBooks.map(renderTile)}
+            </ul>
+
+            {/* the side sheet that opens when you click a book */}
+            <dialog
+                ref={sheetRef}
+                className="sheet"
+                onClick={handleSheetClick}
+                onClose={closeSheet}
+            >
+                {selected && (
+                    <div className="sheet-body">
+                        <div className="sheet-head sheet-head-end">
+                            <button type="button" className="delete" onClick={() => sheetRef.current.close()}>
+                                Close
+                            </button>
+                        </div>
+
+                        <div className="sheet-book">
+                            <div className="sheet-cover">{coverContent(selected)}</div>
+                            <div className="sheet-meta">
+                                {editing ? (
+                                    <>
+                                        <input
+                                            className="edit-input"
+                                            type="text"
+                                            aria-label="Book name"
+                                            value={draftName}
+                                            onChange={(e) => setDraftName(e.target.value)}
+                                            onKeyDown={(e) => handleEditKeyDown(e, selected)}
+                                        />
+                                        <input
+                                            className="edit-input"
+                                            type="text"
+                                            aria-label="Author's name"
+                                            value={draftAuthor}
+                                            onChange={(e) => setDraftAuthor(e.target.value)}
+                                            onKeyDown={(e) => handleEditKeyDown(e, selected)}
+                                        />
+                                    </>
+                                ) : (
+                                    <>
+                                        <h2 className="sheet-title">{selected.name}</h2>
+                                        <p className="sheet-author">{selected.author}</p>
+                                        {selected.year && (
+                                            <p className="sheet-year">First published {selected.year}</p>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="segmented" role="group" aria-label="Shelf">
+                            {STATUSES.map((status) => (
+                                <button
+                                    key={status.value}
+                                    type="button"
+                                    className={`seg seg-${status.value}`}
+                                    aria-pressed={statusOf(selected) === status.value}
+                                    onClick={() => changeStatus(selected, status.value)}
+                                >
+                                    {status.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="sheet-desc">
+                            {!selected.ol_key && (
+                                <p className="muted">No description for books added by hand.</p>
+                            )}
+                            {selected.ol_key && (!selectedDetails || selectedDetails.state === "loading") && (
+                                <p className="muted">Loading description...</p>
+                            )}
+                            {selectedDetails?.state === "error" && (
+                                <p className="muted">Couldn't load the description. Close this and try again?</p>
+                            )}
+                            {selectedDetails?.state === "done" && (
+                                selectedDetails.text
+                                    ? <p className="book-description">{selectedDetails.text}</p>
+                                    : <p className="muted">No description available for this book.</p>
+                            )}
+                        </div>
+
+                        <div className="sheet-actions">
+                            {editing ? (
+                                <>
+                                    <button type="button" className="btn" onClick={() => saveEdit(selected)}>Save</button>
+                                    <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancel</button>
+                                </>
+                            ) : confirmDelete ? (
+                                <>
+                                    <span>Delete this book?</span>
+                                    <button type="button" className="btn" onClick={() => onDeleteBook(selected.id)}>Yes, delete</button>
+                                    <button type="button" className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>Keep it</button>
+                                </>
+                            ) : (
+                                <>
+                                    <button type="button" className="btn btn-ghost" onClick={() => startEdit(selected)}>Edit</button>
+                                    <button type="button" className="btn btn-ghost" onClick={() => setConfirmDelete(true)}>Delete</button>
+                                </>
+                            )}
+                        </div>
                     </div>
-                );
-            })}
+                )}
+            </dialog>
         </section>
     );
 }
