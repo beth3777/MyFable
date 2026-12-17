@@ -5,3 +5,8 @@ export const STATUSES = [
     { value: "reading", label: "Reading" },
     { value: "finished", label: "Finished" }
 ];
+
+export function statusLabel(value) {
+    const match = STATUSES.find((status) => status.value === value);
+    return match ? match.label : value;
+}
